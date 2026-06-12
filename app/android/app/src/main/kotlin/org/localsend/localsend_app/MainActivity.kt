@@ -8,10 +8,13 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.Settings
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import java.io.File
 
 
 private const val CHANNEL = "org.localsend.localsend_app/localsend"
@@ -19,8 +22,33 @@ private const val REQUEST_CODE_PICK_DIRECTORY = 1
 private const val REQUEST_CODE_PICK_DIRECTORY_PATH = 2
 private const val REQUEST_CODE_PICK_FILE = 3
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var pendingResult: MethodChannel.Result? = null
+    private var pendingInstallResult: MethodChannel.Result? = null
+    private var pendingApkFile: File? = null
+    private val context: Context get() = this
+
+    private val installApkLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val file = pendingApkFile
+        pendingApkFile = null
+        val res = pendingInstallResult
+        pendingInstallResult = null
+        res?.success(result.resultCode == Activity.RESULT_OK)
+
+        if (file != null && file.exists()) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                try {
+                    if (file.exists()) {
+                        file.delete()
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }, 120000)
+        }
+    }
 
     // Overriding the static methods we need from the Java class, as described
     // in the documentation of `FlutterActivity.NewEngineIntentBuilder`
@@ -70,6 +98,15 @@ class MainActivity : FlutterActivity() {
 
                 "isAnimationsEnabled" -> {
                     result.success(isAnimationsEnabled())
+                }
+
+                "installApk" -> {
+                    val filePath = call.argument<String>("filePath")
+                    if (filePath != null) {
+                        installApk(filePath, result)
+                    } else {
+                        result.error("INVALID_ARGUMENT", "filePath is null", null)
+                    }
                 }
 
                 else -> result.notImplemented()
@@ -270,6 +307,37 @@ class MainActivity : FlutterActivity() {
         intent.action = Intent.ACTION_VIEW
         intent.type = "image/*"
         startActivity(intent)
+    }
+
+    private fun installApk(filePath: String, result: MethodChannel.Result) {
+        val file = File(filePath)
+        if (!file.exists()) {
+            result.error("FILE_NOT_FOUND", "The APK file does not exist at path: $filePath", null)
+            return
+        }
+
+        pendingApkFile = file
+        pendingInstallResult = result
+
+        try {
+            val uri = FileProvider.getUriForFile(
+                this,
+                "org.localsend.localsend_app.fileprovider",
+                file
+            )
+
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            installApkLauncher.launch(intent)
+        } catch (e: Exception) {
+            pendingApkFile = null
+            pendingInstallResult = null
+            result.error("INSTALL_ERROR", "Failed to start install intent: ${e.message}", null)
+        }
     }
 }
 

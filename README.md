@@ -1,4 +1,17 @@
-# LocalSend
+# LocalSend (Wear OS Companion Fork)
+
+> [!NOTE]
+> **Vibe-Coded Project**: This repository is a fork of the original [LocalSend](https://github.com/localsend/localsend) project, specifically modified to add a full Wear OS companion app targeting round screens (like Galaxy Watch 7 and 8 Classic). It was **vibe-coded** using Gemini AI pair programming.
+>
+> All credit for the core application, protocol design, and multiplatform implementation goes to the original creators and contributors of the [LocalSend upstream repository](https://github.com/localsend/localsend).
+
+### Wear OS Custom Enhancements:
+* **Native Android (Kotlin) Installer Bridge**: Automatically prompts Android's system package installer when an APK finishes transferring. Uses a 120-second delayed file cleanup to prevent premature file deletion and fix installer parsing errors.
+* **Watch-Optimized Circular Home Page**: Glowing radial badges displaying online/offline server states, tailored specifically for watch dimensions.
+* **Watch-Optimized Progress View**: Minimalist circular progress indicator displaying percentage, speed, filename, and exit commands.
+* **Circular-Optimized File Requests (`WearReceivePage`)**: A dedicated scrollable overlay with side-by-side Accept/Decline icons fitting the circular screen limits.
+
+---
 
 [![CI status][ci-badge]][ci-workflow]
 [![Translations][translate-badge]][translate-link]

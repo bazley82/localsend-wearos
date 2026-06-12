@@ -92,6 +92,18 @@ Future<void> openGallery() async {
   await _methodChannel.invokeMethod('openGallery');
 }
 
+Future<bool> installApkAndroid(String filePath) async {
+  _logger.info('Installing APK at path: $filePath');
+  try {
+    return await _methodChannel.invokeMethod<bool>('installApk', {
+      'filePath': filePath,
+    }) ?? false;
+  } catch (e) {
+    _logger.severe('Failed to install APK: $e');
+    return false;
+  }
+}
+
 @MappableClass()
 class PickDirectoryResult with PickDirectoryResultMappable {
   final String directoryUri;

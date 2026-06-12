@@ -14,10 +14,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-permission android:name="android.permission.BIND_QUICK_SETTINGS_TILE" tools:targetApi="24" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Android TV -->
-    <uses-feature android:name="android.software.leanback" android:required="false" />
-    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- Wear OS compatibility -->
+    <uses-feature android:name="android.hardware.type.watch" android:required="false" />
 
     <application
         android:label="LocalSend"
@@ -27,6 +27,22 @@
         android:icon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true"
     >
+
+        <!-- Wear OS Standalone App Metadata -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
+
+        <!-- FileProvider for APK Installation -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="org.localsend.localsend_app.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/filepaths" />
+        </provider>
 
         <!-- localsend: prevent multiple instances by android:launchMode="singleTask" -->
         <activity

@@ -19,6 +19,7 @@ import 'package:localsend_app/util/file_speed_helper.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/pages/wear/wear_progress_page.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/ui/nav_bar_padding.dart';
 import 'package:localsend_app/widget/custom_basic_appbar.dart';
@@ -180,6 +181,12 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.of(context).size.shortestSide < 320) {
+      return WearProgressPage(
+        sessionId: widget.sessionId,
+        closeSessionOnClose: widget.closeSessionOnClose,
+      );
+    }
     final progressNotifier = ref.watch(progressProvider);
     final currBytes = _files.fold<int>(
       0,

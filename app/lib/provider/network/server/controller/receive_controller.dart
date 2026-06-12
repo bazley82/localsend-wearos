@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:collection/collection.dart';
 import 'package:common/api_route_builder.dart';
@@ -41,6 +42,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/file_saver.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_app/util/rust.dart';
 import 'package:localsend_app/util/simple_server.dart';
@@ -221,8 +223,10 @@ class ReceiveController {
     }
 
     final settings = server.ref.read(settingsProvider);
-    final destinationDir = settings.destination ?? await getDefaultDestinationDirectory();
+    final shortestSide = PlatformDispatcher.instance.views.first.physicalSize.shortestSide / PlatformDispatcher.instance.views.first.devicePixelRatio;
+    final isWatch = shortestSide < 320;
     final cacheDir = await getCacheDirectory();
+    final destinationDir = isWatch ? cacheDir : (settings.destination ?? await getDefaultDestinationDirectory());
     final sessionId = _uuid.v4();
 
     _logger.info('Session Id: $sessionId');
@@ -539,6 +543,12 @@ class ReceiveController {
           ),
         ),
       );
+
+      if (checkPlatform([TargetPlatform.android]) &&
+          filePath != null &&
+          (filePath.endsWith('.apk') || fileType == FileType.apk)) {
+        unawaited(android_channel.installApkAndroid(filePath));
+      }
 
       // Track it in history
       await server.ref

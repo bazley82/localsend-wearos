@@ -22,6 +22,7 @@ import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
+import 'package:localsend_app/pages/wear/wear_receive_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ReceivePageVm {
@@ -63,6 +64,9 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.of(context).size.shortestSide < 320) {
+      return WearReceivePage(widget.vm);
+    }
     final vm = context.watch(
       widget.vm,
       listener: (prev, next) {

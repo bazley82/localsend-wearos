@@ -8,6 +8,7 @@ import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
+import 'package:localsend_app/pages/wear/wear_home_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -69,6 +70,9 @@ class _HomePageState extends State<HomePage> with Refena {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.of(context).size.shortestSide < 320) {
+      return const WearHomePage();
+    }
     Translations.of(context); // rebuild on locale change
     final vm = context.watch(homePageControllerProvider);
 
