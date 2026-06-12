@@ -68,6 +68,9 @@ Browser testing via
 
 <img src="https://localsend.org/img/screenshot-iphone.webp" alt="iPhone screenshot" height="300"/> <img src="https://localsend.org/img/screenshot-pc.webp" alt="PC screenshot" height="300"/>
 
+**Wear OS Companion (Round Screens):**
+<img src="docs/images/wear_homepage.png" alt="Wear OS Homepage" height="300"/> <img src="docs/images/wear_receivepage.png" alt="Wear OS Receive Request" height="300"/>
+
 ## Download
 
 [![Packaging status](https://repology.org/badge/tiny-repos/localsend.svg)](https://repology.org/project/localsend/versions)
