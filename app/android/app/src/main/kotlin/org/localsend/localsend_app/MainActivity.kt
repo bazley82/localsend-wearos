@@ -4,10 +4,18 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.Cursor
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -23,10 +31,116 @@ private const val REQUEST_CODE_PICK_DIRECTORY_PATH = 2
 private const val REQUEST_CODE_PICK_FILE = 3
 
 class MainActivity : FlutterFragmentActivity() {
+    private var methodChannel: MethodChannel? = null
     private var pendingResult: MethodChannel.Result? = null
     private var pendingInstallResult: MethodChannel.Result? = null
     private var pendingApkFile: File? = null
+    private var wifiNetworkCallback: ConnectivityManager.NetworkCallback? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
     private val context: Context get() = this
+
+    private fun isWatch(): Boolean {
+        return packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        acquireMulticastLock()
+        if (isWatch()) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            requestWifiNetwork()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        releaseMulticastLock()
+        if (isWatch()) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            releaseWifiNetwork()
+        }
+    }
+
+    private fun acquireMulticastLock() {
+        try {
+            val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            if (multicastLock == null && wifiManager != null) {
+                multicastLock = wifiManager.createMulticastLock("localsend_multicast_lock").apply {
+                    setReferenceCounted(false)
+                }
+            }
+            if (multicastLock?.isHeld == false) {
+                multicastLock?.acquire()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun releaseMulticastLock() {
+        try {
+            if (multicastLock?.isHeld == true) {
+                multicastLock?.release()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun requestWifiNetwork() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+
+        releaseWifiNetwork()
+
+        val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .build()
+
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                try {
+                    connectivityManager.bindProcessToNetwork(network)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+                runOnUiThread {
+                    methodChannel?.invokeMethod("onWifiStateChanged", true)
+                }
+            }
+
+            override fun onLost(network: Network) {
+                try {
+                    connectivityManager.bindProcessToNetwork(null)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+                runOnUiThread {
+                    methodChannel?.invokeMethod("onWifiStateChanged", false)
+                }
+            }
+        }
+
+        try {
+            connectivityManager.requestNetwork(request, callback)
+            wifiNetworkCallback = callback
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun releaseWifiNetwork() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val callback = wifiNetworkCallback ?: return
+        wifiNetworkCallback = null
+        try {
+            connectivityManager.bindProcessToNetwork(null)
+            connectivityManager.unregisterNetworkCallback(callback)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
 
     private val installApkLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -64,10 +178,11 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(
+        methodChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
-        ).setMethodCallHandler { call, result ->
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "pickDirectory" -> {
                     pendingResult = result
@@ -109,7 +224,15 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
 
+                "requestWifiNetwork" -> {
+                    if (isWatch()) {
+                        requestWifiNetwork()
+                    }
+                    result.success(true)
+                }
+
                 else -> result.notImplemented()
+            }
             }
         }
     }

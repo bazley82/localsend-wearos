@@ -6,8 +6,10 @@
 > All credit for the core application, protocol design, and multiplatform implementation goes to the original creators and contributors of the [LocalSend upstream repository](https://github.com/localsend/localsend).
 
 ### Wear OS Custom Enhancements:
+* **Automatic Wi-Fi Acquisition & Multicast Lock**: Explicitly requests and binds to the watch's Wi-Fi network (`TRANSPORT_WIFI`) while the app is open—so transfers work even when the watch is paired to your phone over Bluetooth—and holds a `WifiManager.MulticastLock` for reliable auto-discovery.
+* **Keep Screen On**: Uses `FLAG_KEEP_SCREEN_ON` and `WakelockPlus` while the app is open on Wear OS so the watch doesn't dim or close mid-transfer.
 * **Native Android (Kotlin) Installer Bridge**: Automatically prompts Android's system package installer when an APK finishes transferring. Uses a 120-second delayed file cleanup to prevent premature file deletion and fix installer parsing errors.
-* **Watch-Optimized Circular Home Page**: Glowing radial badges displaying online/offline server states, tailored specifically for watch dimensions.
+* **Watch-Optimized Circular Home Page**: Glowing radial badges displaying online/offline server states (tap to refresh IP & re-announce), tailored specifically for watch dimensions.
 * **Watch-Optimized Progress View**: Minimalist circular progress indicator displaying percentage, speed, filename, and exit commands.
 * **Circular-Optimized File Requests (`WearReceivePage`)**: A dedicated scrollable overlay with side-by-side Accept/Decline icons fitting the circular screen limits.
 

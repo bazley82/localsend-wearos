@@ -104,6 +104,27 @@ Future<bool> installApkAndroid(String filePath) async {
   }
 }
 
+Future<void> requestWifiNetworkAndroid() async {
+  try {
+    await _methodChannel.invokeMethod('requestWifiNetwork');
+  } catch (e) {
+    _logger.warning('Failed to request Wi-Fi network: $e');
+  }
+}
+
+void setWifiStateChangedHandler(void Function(bool available)? handler) {
+  if (handler == null) {
+    _methodChannel.setMethodCallHandler(null);
+    return;
+  }
+  _methodChannel.setMethodCallHandler((call) async {
+    if (call.method == 'onWifiStateChanged') {
+      final available = call.arguments as bool? ?? false;
+      handler(available);
+    }
+  });
+}
+
 @MappableClass()
 class PickDirectoryResult with PickDirectoryResultMappable {
   final String directoryUri;
